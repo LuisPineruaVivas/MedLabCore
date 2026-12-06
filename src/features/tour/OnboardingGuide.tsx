@@ -57,6 +57,22 @@ function closedAfterOpen(title: string) {
 
 const labDialog = (selector: string) => () => dialogTitled("Datos del Laboratorio")?.querySelector(selector) ?? null;
 
+const orderHasExams = () => Boolean(findVisible('[data-tour="order-summary"] tbody tr'));
+const createOrderButton = () =>
+  [...(dialogTitled("Nueva Orden")?.querySelectorAll("button") ?? [])].find(
+    // "Cargando..." while it saves: still the same button, so the step doesn't fall back mid-save.
+    (b) => /^(Crear Orden|Cargando\.\.\.)$/.test(b.textContent?.trim() ?? "") && b.getClientRects().length > 0
+  ) ?? null;
+
+/** First required lab field still too short for the form's rules (name ≥ 2, address ≥ 5 characters). */
+function missingLabField(): { el: HTMLInputElement; label: string } | null {
+  for (const [name, min, label] of [["name", 2, "el nombre del laboratorio"], ["address", 5, "la dirección del laboratorio"]] as const) {
+    const el = labDialog(`input[name="${name}"]`)() as HTMLInputElement | null;
+    if (el && el.value.trim().length < min) return { el, label };
+  }
+  return null;
+}
+
 const TASKS: Task[] = [
   {
     id: "lab",
@@ -101,11 +117,28 @@ const TASKS: Task[] = [
         text: "Pulsa «Previsualizar informe» para ver un informe de ejemplo con tu logo y tus colores. Ciérralo y pulsa «Siguiente».",
       },
       {
+        // Saving fails while a required field is short (a new lab has no address yet): point at it before «Guardar».
+        target: () => missingLabField()?.el ?? null,
+        title: "Falta un dato",
+        text: () => `Escribe ${missingLabField()?.label ?? "este dato"}: es obligatorio y sale en tus informes. Al terminar, pulsa Enter.`,
+        doneWhen: () => !missingLabField(),
+        advanceOnEnter: true,
+        optional: true,
+      },
+      {
         target: labDialog('[data-tour="org-save"]'),
         title: "6. Guarda los cambios",
         text: "Cuando te guste, pulsa «Guardar Cambios». Puedes volver a cambiarlo cuando quieras desde Configuración.",
         doneWhen: () => isDone("lab"),
         fallbackTo: 0,
+      },
+      {
+        // The window stays open after saving and, while open, it blocks the guide panel behind it.
+        target: () => dialogTitled("Datos del Laboratorio"),
+        title: "¡Tu laboratorio está listo!",
+        text: "Cierra esta ventana con la X para seguir con el siguiente paso de la ruta.",
+        doneWhen: () => !dialogTitled("Datos del Laboratorio"),
+        optional: true,
       },
     ],
   },
@@ -159,6 +192,12 @@ const TASKS: Task[] = [
         // Waits for the calendar to close, so typing a date doesn't jump ahead before Enter or a click on a day.
         doneWhen: () => birthDateEntered() && !findVisible(".react-datepicker-popper"),
         fallbackTo: 1,
+        // Opposite the calendar, so it never covers the days: it opens below the field, or above it on short screens.
+        side: () => {
+          const calendar = findVisible(".react-datepicker-popper")?.getBoundingClientRect();
+          const field = findVisible(inDialog('input[placeholder="Seleccionar fecha"]'))?.getBoundingClientRect();
+          return calendar && field && calendar.bottom <= field.top + 1 ? "bottom" : "top";
+        },
       },
       {
         // Hidden while a required field is empty, so the guide falls back to the fields and walks to the missing one.
@@ -207,6 +246,8 @@ const TASKS: Task[] = [
         },
         doneWhen: () => Boolean(findVisible('[data-tour="order-patient-selected"]')),
         fallbackTo: 1,
+        // Above the field: below it, the popover would cover the list of matching patients.
+        side: "top",
       },
       {
         target: '[data-tour="order-tests"]',
@@ -216,11 +257,18 @@ const TASKS: Task[] = [
         fallbackTo: 1,
       },
       {
-        target: '[data-tour="order-summary"]',
-        title: "3. Revisa y crea la orden",
-        text: "Verifica los exámenes y el total en dólares y bolívares (a la tasa del día). Puedes quitar un examen con la X, seguir agregando o exonerar la orden. Si quieres, anota el diagnóstico abajo. Cuando esté todo bien, pulsa «Crear Orden».",
+        // Hidden once the last exam is removed, so the guide goes back to adding exams instead of standing still.
+        target: () => (orderHasExams() ? findVisible('[data-tour="order-summary"]') : null),
+        title: "3. Revisa la orden",
+        text: "Verifica los exámenes y el total en dólares y bolívares (a la tasa del día). Puedes quitar un examen con la X, seguir agregando o exonerar la orden. Si quieres, anota el diagnóstico abajo. Luego pulsa «Siguiente».",
+        fallbackTo: 3,
+      },
+      {
+        target: () => (orderHasExams() ? createOrderButton() : null),
+        title: "4. Crea la orden",
+        text: "Cuando esté todo bien, pulsa «Crear Orden».",
         doneWhen: () => isDone("order"),
-        fallbackTo: 1,
+        fallbackTo: 3,
       },
       {
         target: () => dialogTitled("Nota de Entrega"),
@@ -270,28 +318,32 @@ const TASKS: Task[] = [
     title: "Mira el informe en PDF",
     hint: "Genera el informe de resultados listo para entregar al paciente.",
     start: orderPage,
-    steps: () => [
-      {
-        target: '[data-tour="view-report"]',
-        title: "Genera el informe",
-        text: "Pulsa «Ver Informe» para crear el PDF con los resultados de la orden.",
-        doneWhen: () => Boolean(dialogTitled("Seleccionar exámenes") || dialogTitled("Informe de Resultados")),
-      },
-      {
-        target: () => dialogTitled("Seleccionar exámenes"),
-        title: "Elige qué incluir",
-        text: "Marca los exámenes que quieres en el informe (por ejemplo, solo los que ya están listos) y pulsa «Continuar».",
-        doneWhen: () => Boolean(dialogTitled("Informe de Resultados")),
-        fallbackTo: 0,
-      },
-      {
-        target: () => dialogTitled("Informe de Resultados"),
-        title: "¡Tu informe está listo!",
-        text: "Así queda: con el logo y los datos de tu laboratorio, y cada resultado con su valor de referencia. Desde aquí puedes imprimirlo o descargarlo. Ciérralo para terminar.",
-        doneWhen: closedAfterOpen("Informe de Resultados"),
-        optional: true,
-      },
-    ],
+    steps: () => {
+      // On phones «Continuar» opens the PDF in a new tab instead of a window here: the picker closing is the end.
+      const pickerClosed = closedAfterOpen("Seleccionar exámenes");
+      return [
+        {
+          target: '[data-tour="view-report"]',
+          title: "Genera el informe",
+          text: "Pulsa «Ver Informe» para crear el PDF con los resultados de la orden.",
+          doneWhen: () => Boolean(dialogTitled("Seleccionar exámenes") || dialogTitled("Informe de Resultados")),
+        },
+        {
+          target: () => dialogTitled("Seleccionar exámenes"),
+          title: "Elige qué incluir",
+          text: "Marca los exámenes que quieres en el informe (por ejemplo, solo los que ya están listos) y pulsa «Continuar».",
+          doneWhen: () => Boolean(dialogTitled("Informe de Resultados")) || pickerClosed(),
+          fallbackTo: 0,
+        },
+        {
+          target: () => dialogTitled("Informe de Resultados"),
+          title: "¡Tu informe está listo!",
+          text: "Así queda: con el logo y los datos de tu laboratorio, y cada resultado con su valor de referencia. Desde aquí puedes imprimirlo o descargarlo. Ciérralo para terminar.",
+          doneWhen: closedAfterOpen("Informe de Resultados"),
+          optional: true,
+        },
+      ];
+    },
   },
   {
     id: "share",
@@ -538,11 +590,13 @@ export default function OnboardingGuide({ userId, onFinish }: { userId: string; 
       // Collapse the panel while guiding so it never covers the highlighted area.
       update({ minimized: true });
       setRunningTask(task.id);
-      stopGuideRef.current = runGuidedTask(task.steps((id) => doneRef.current.includes(id)), () => {
+      // Finishing and «Salir de la guía» both open the panel, so the next step (or this one again) is one click away.
+      const done = () => {
         stopGuideRef.current = null;
         setRunningTask(null);
         update({ minimized: false });
-      });
+      };
+      stopGuideRef.current = runGuidedTask(task.steps((id) => doneRef.current.includes(id)), done, done);
     },
     [navigate, update, stopGuide]
   );
