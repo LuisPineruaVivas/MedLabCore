@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { PDFViewer, pdf } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { format } from "date-fns";
 import { HandCoins, Printer, CheckCheck, ClipboardList, ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -338,14 +339,14 @@ export default function AffiliateAccountsPage() {
           </DialogHeader>
           <div className="h-full flex-1 overflow-hidden rounded-md border bg-muted">
             {selectedPendingOrders.length > 0 && selectedAffiliate ? (
-              <PDFViewer width="100%" height="100%" className="border-none">
+              <PdfPreview width="100%" height="100%" className="border-none">
                 <AffiliateAccountStatementPDF
                   affiliateName={selectedAffiliate.full_name || selectedAffiliate.email || "Afiliado"}
                   affiliateEmail={selectedAffiliate.email}
                   orders={selectedPendingOrders}
                   labData={labData}
                 />
-              </PDFViewer>
+              </PdfPreview>
             ) : (
               <div className="flex h-full items-center justify-center">
                 <p className="text-muted-foreground">No hay ordenes seleccionadas para el soporte.</p>

@@ -20,10 +20,7 @@ import {
   useSaveOrganizationSettings,
 } from "./useOrganizationSettings";
 import { DUMMY_ORDER, DUMMY_ORDER_ITEMS, DUMMY_PATIENT, ReportPreviewModal } from "./ReportPreviewModal";
-import { DynamicTestReportPDF } from "@/lib/orderReportDispatcher";
-import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
-import { isMobileDevice } from "../orders/orderDetailUtils";
 import { DEFAULT_RESULTS_MESSAGE } from "@/lib/whatsapp";
 
 const orgSchema = z.object({
@@ -158,34 +155,9 @@ export function OrganizationSettings({ orgId }: { orgId: string }) {
     report_footer_text: currentValues.report_footer_text || null,
   };
 
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-
-  async function handlePreviewClick() {
-    if (isMobileDevice()) {
-      setIsGeneratingPdf(true);
-      try {
-        const reportBlob = await pdf(
-          <DynamicTestReportPDF
-            reportTemplate={reportTemplate}
-            orden={DUMMY_ORDER}
-            orderItems={DUMMY_ORDER_ITEMS}
-            departmentOrder={["QUÍMICA SANGUÍNEA", "HEMATOLOGÍA"]}
-            patientData={DUMMY_PATIENT}
-            labData={previewLabData}
-          />
-        ).toBlob();
-
-        const url = URL.createObjectURL(reportBlob);
-        window.open(url, "_blank");
-      } catch (error) {
-        console.error("Error generando reporte móvil:", error);
-        toast.error("No se pudo abrir el informe en el móvil. Intenta de nuevo.");
-      } finally {
-        setIsGeneratingPdf(false);
-      }
-    } else {
-      setPreviewOpen(true);
-    }
+  // Phones too: PdfPreview draws the pages in the window, while a new tab opened after generating the PDF gets blocked.
+  function handlePreviewClick() {
+    setPreviewOpen(true);
   }
 
   if (isLoading) {
@@ -419,10 +391,9 @@ export function OrganizationSettings({ orgId }: { orgId: string }) {
               type="button"
               variant="outline"
               onClick={handlePreviewClick}
-              disabled={isGeneratingPdf}
               data-tour="org-preview"
             >
-              {isGeneratingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+              <Eye className="mr-2 h-4 w-4" />
               Previsualizar informe
             </Button>
             <Button type="submit" disabled={saveMutation.isPending} data-tour="org-save">

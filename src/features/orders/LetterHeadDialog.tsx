@@ -1,4 +1,4 @@
-import { PDFViewer } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LetterHeadPDF } from "@/lib/letterhead";
@@ -30,12 +30,12 @@ export function LetterHeadPreviewDialog({
           <DialogDescription>Revisa el membrete antes de imprimir</DialogDescription>
         </DialogHeader>
         <div className="h-full flex-1 overflow-hidden rounded-md border bg-muted">
-            <PDFViewer width="100%" height="100%" className="border-none">
+            <PdfPreview width="100%" height="100%" className="border-none">
               <LetterHeadPDF
                 orden={order as never}
                 patientData={{ ...patientData, age: `${patientData.age}` }}
               />
-            </PDFViewer>
+            </PdfPreview>
         </div>
         <div className="mt-4 flex justify-end">
           <Button onClick={() => onOpenChange(false)}>Cerrar</Button>

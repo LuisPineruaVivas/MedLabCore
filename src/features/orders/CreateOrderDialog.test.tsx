@@ -51,10 +51,8 @@ vi.mock("../tests/useTestTemplates", () => ({
 }));
 vi.mock("./useOrders", () => ({ useCreateOrder: () => ({ mutateAsync: state.createOrder, isPending: false }) }));
 vi.mock("@/features/erp/components/OrderPaymentDialog", () => ({ OrderPaymentDialog: (): null => null }));
-vi.mock("@react-pdf/renderer", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@react-pdf/renderer")>()),
-  PDFViewer: (): unknown => <div data-testid="pdf-viewer" />,
-}));
+// Mocked at PdfPreview, not PDFViewer: a matchMedia stub left by another file (isolate:false) would pick the phone renderer.
+vi.mock("@/components/PdfPreview", () => ({ PdfPreview: (): unknown => <div data-testid="pdf-viewer" /> }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // Query the current document: with vitest isolate:false, Testing Library's `screen`
