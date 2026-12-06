@@ -230,7 +230,7 @@ export function buildOrderReceiptData(params: {
     patientName: `${selectedPatient.first_name} ${selectedPatient.last_name}`.toUpperCase(),
     patientId: selectedPatient.id_number,
     age: differenceInYears(new Date(), new Date(selectedPatient.date_of_birth ?? "")) > 0 
-      ? `${differenceInYears(new Date(), new Date(selectedPatient.date_of_birth ?? ""))} Años`
+      ? `${differenceInYears(new Date(), new Date(selectedPatient.date_of_birth ?? ""))} Años`
       : `${differenceInMonths(new Date(), new Date(selectedPatient.date_of_birth ?? ""))} Meses`,
     gender: selectedPatient.gender ?? "",
     items: cart

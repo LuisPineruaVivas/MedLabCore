@@ -38,6 +38,33 @@ export interface RunnerCallbacks {
 
 export class SceneSkipped extends Error {}
 
+/** Runners currently playing (a replay overlaps the previous one for a moment). */
+let presenting = 0;
+
+/**
+ * While the presentation plays, focusing a field does nothing. The app focuses fields on its own (a dialog's
+ * first input, the exam search after adding one), and iOS opens the keyboard for a focus right after a tap
+ * (Pausa, Ver de nuevo) even if it is undone at once; the focusin blur stays as a second line of defense.
+ */
+function blockFieldFocus(block: boolean) {
+  // select() focuses too: Radix dialogs call it on their first input right after focus().
+  for (const proto of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
+    for (const method of ["focus", "select"] as const) {
+      if (block) {
+        savedMethods.set(`${proto.constructor.name}.${method}`, Object.getOwnPropertyDescriptor(proto, method));
+        Object.defineProperty(proto, method, { value: () => undefined, configurable: true, writable: true });
+      } else {
+        // focus is inherited from HTMLElement (no own descriptor saved): deleting the no-op brings it back.
+        const saved = savedMethods.get(`${proto.constructor.name}.${method}`);
+        if (saved) Object.defineProperty(proto, method, saved);
+        else delete (proto as unknown as Record<string, unknown>)[method];
+      }
+    }
+  }
+}
+
+const savedMethods = new Map<string, PropertyDescriptor | undefined>();
+
 const TYPE_DELAY_MS = 35;
 const WAIT_TIMEOUT_MS = 8000;
 const CURSOR_MOVE_MS = 550;
@@ -118,6 +145,8 @@ export class ScriptRunner {
   async play(fromScene = 0) {
     this.ensurePresentingStyles();
     this.showCursor();
+    document.addEventListener("focusin", this.keepKeyboardClosed, true);
+    if (presenting++ === 0) blockFieldFocus(true);
     const beats = this.scenes.flatMap((scene) => scene.beats);
     try {
       for (let s = fromScene; s < this.scenes.length && !this.stopped; s++) {
@@ -143,13 +172,13 @@ export class ScriptRunner {
   pause() {
     this.paused = true;
     this.audio?.pause();
-    if (typeof speechSynthesis !== "undefined") speechSynthesis.pause();
+    // speechSynthesis.pause() is ignored by Android and by Chrome's online voices, so the line is cut here and said again on resume.
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
   }
 
   resume() {
     this.paused = false;
     void this.audio?.play().catch(() => this.endAudio?.());
-    if (typeof speechSynthesis !== "undefined") speechSynthesis.resume();
     this.resumeWaiters.splice(0).forEach((wake) => wake());
   }
 
@@ -179,7 +208,16 @@ export class ScriptRunner {
     document.head.appendChild(style);
   }
 
+  /** Scripted typing never needs focus, and a focused field (a dialog's autofocus too) opens the phone keyboard over the demo. */
+  private keepKeyboardClosed = (event: FocusEvent) => {
+    const el = event.target;
+    if (el instanceof HTMLElement && el.matches("input, textarea, [contenteditable]")) el.blur();
+  };
+
   private cleanup() {
+    document.removeEventListener("focusin", this.keepKeyboardClosed, true);
+    // A replay starts the next runner before this one has wound down: only the last one restores focus.
+    if (--presenting === 0) blockFieldFocus(false);
     this.spotlit?.classList.remove(SPOTLIGHT_CLASS);
     this.spotlit = null;
     this.cursor?.remove();
@@ -195,11 +233,14 @@ export class ScriptRunner {
     if (this.skipScene || this.stopped) throw new SceneSkipped();
   }
 
+  /** Waits `ms` of playing time: time spent paused does not count. */
   private async sleep(ms: number) {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
+    let left = ms;
+    while (left > 0) {
       await this.gate();
-      await new Promise((r) => setTimeout(r, Math.min(100, end - Date.now())));
+      const started = Date.now();
+      await new Promise((r) => setTimeout(r, Math.min(100, left)));
+      left -= Date.now() - started;
     }
   }
 
@@ -254,23 +295,40 @@ export class ScriptRunner {
     });
   }
 
-  private speakWithBrowser(text: string): Promise<void> {
-    const voice = this.cb.isMuted() ? null : spanishVoice();
-    if (!voice) return this.sleep(readingTimeMs(text));
+  private async speakWithBrowser(text: string): Promise<void> {
+    for (;;) {
+      const voice = this.cb.isMuted() ? null : spanishVoice();
+      if (!voice) return this.sleep(readingTimeMs(text));
+      await this.gate();
+      if (!(await this.utter(text, voice))) return;
+    }
+  }
+
+  /** Speaks one line; resolves true when a pause cut it short, so the caller says it again after resuming. */
+  private utter(text: string, voice: SpeechSynthesisVoice): Promise<boolean> {
     return new Promise((done) => {
       const started = Date.now();
+      let settled = false;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.voice = voice;
       utterance.lang = voice.lang;
       utterance.rate = 1.05;
-      // Some voices never fire onend (or the user muted mid-line): finish no earlier than the reading time.
       const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(stuck);
+        if (this.paused && !this.skipScene && !this.stopped) return done(true);
+        // An early onend (or the user muted mid-line): finish no earlier than the reading time.
         const left = readingTimeMs(text) * 0.6 - (Date.now() - started);
-        if (left > 0 && !this.skipScene) setTimeout(done, left);
-        else done();
+        if (left > 0 && !this.skipScene) setTimeout(() => done(false), left);
+        else done(false);
       };
+      // Some voices never fire onend; without this the beat would wait forever.
+      const stuck = setTimeout(finish, readingTimeMs(text) * 2 + 3000);
       utterance.onend = finish;
       utterance.onerror = finish;
+      // A line left over from a skipped or failed scene would queue ahead and narrate the wrong screen.
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       speechSynthesis.speak(utterance);
     });
   }
@@ -315,14 +373,17 @@ export class ScriptRunner {
     this.cursor.classList.add("clicking");
   }
 
+  /** Time spent paused does not count toward the timeout, or a long pause would make the scene give up. */
   private async waitFor(target: Target, timeoutMs = WAIT_TIMEOUT_MS): Promise<Element> {
-    const end = Date.now() + timeoutMs;
+    let left = timeoutMs;
     for (;;) {
       await this.gate();
       const el = resolve(target);
       if (el) return el;
-      if (Date.now() > end) throw new Error(`Presentation: element not found: ${typeof target === "string" ? target : "custom finder"}`);
+      if (left <= 0) throw new Error(`Presentation: element not found: ${typeof target === "string" ? target : "custom finder"}`);
+      const started = Date.now();
       await new Promise((r) => setTimeout(r, 120));
+      left -= Date.now() - started;
     }
   }
 
@@ -347,7 +408,6 @@ export class ScriptRunner {
       const el = (await this.waitFor(target)) as HTMLInputElement;
       this.spotlight(el);
       await this.pointAt(el);
-      el.focus();
       setNativeValue(el, "");
       for (let i = 1; i <= text.length; i++) {
         await this.sleep(TYPE_DELAY_MS);
