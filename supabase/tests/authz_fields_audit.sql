@@ -1,6 +1,6 @@
 -- Regression test for client-forgeable authorization columns
 -- (migrations 20261018000005 and 20261018000006). Runs inside a transaction and
--- rolls back, so it leaves no data behind. Uses existing rows from two labs:
+-- rolls back, so it leaves no data behind. Creates its own two labs:
 --   docker exec -i supabase_db_GitMed psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/tests/authz_fields_audit.sql
 -- Aborts on the first failure; prints "Authz fields audit passed" otherwise.
 
@@ -45,15 +45,26 @@ begin
 end;
 $$;
 
+-- Own fixtures (CI starts from an empty database): two labs, staff in each, a super admin.
+create temp table fxu on commit drop as
+select gen_random_uuid() as org_a, gen_random_uuid() as org_b, gen_random_uuid() as admin_a,
+       gen_random_uuid() as sec_a, gen_random_uuid() as admin_b, gen_random_uuid() as super_admin;
+insert into public.organizations (id, name, has_erp_module, subscription_active, is_active, rif, email)
+select org_a, 'Fixture Lab A', true, true, true, 'J-FX-A', 'a@fixture.test' from fxu
+union all select org_b, 'Fixture Lab B', false, true, true, 'J-FX-B', 'b@fixture.test' from fxu;
+insert into auth.users (id, email)
+select u, 'fx-' || u || '@fixture.test' from fxu, unnest(array[admin_a, sec_a, admin_b, super_admin]) u;
+insert into public.profiles (id, org_id, role, full_name, email)
+select admin_a, org_a, 'lab_admin'::user_role, 'Admin A', 'fx-admin-a@fixture.test' from fxu
+union all select sec_a, org_a, 'secretary', 'Secretaria A', 'fx-sec-a@fixture.test' from fxu
+union all select admin_b, org_b, 'lab_admin', 'Admin B', 'fx-admin-b@fixture.test' from fxu
+union all select super_admin, org_a, 'super_admin', 'Super Admin', 'fx-sa@fixture.test' from fxu
+on conflict (id) do update set org_id = excluded.org_id, role = excluded.role, full_name = excluded.full_name;
+insert into public.user_roles (user_id, role) select super_admin, 'super_admin'::user_role from fxu;
+
 -- Fixtures: a non-super-admin user, and another lab with one of its users.
 create temp table fx on commit drop as
-select
-  (select id from public.profiles where role in ('secretary', 'bioanalyst', 'lab_admin') order by role desc limit 1) as staff,
-  (select id from public.profiles where role = 'super_admin' limit 1) as super_admin,
-  null::uuid as staff_org, null::uuid as other_org, null::uuid as other_user;
-update fx set staff_org = (select org_id from public.profiles where id = fx.staff);
-update fx set other_org = (select id from public.organizations where id <> fx.staff_org limit 1);
-update fx set other_user = (select id from public.profiles where org_id = fx.other_org limit 1);
+select sec_a as staff, super_admin, org_a as staff_org, org_b as other_org, admin_b as other_user from fxu;
 grant select on fx to authenticated, anon;
 
 do $$ begin

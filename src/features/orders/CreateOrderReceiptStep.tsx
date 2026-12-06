@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PDFViewer } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { CalendarDays, CheckCircle2, Printer, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function CreateOrderReceiptStep({
       </DialogHeader>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="h-[60dvh] w-full overflow-hidden rounded-lg border border-border sm:h-[70vh]">
-          <PDFViewer width="100%" height="100%" showToolbar>
+          <PdfPreview width="100%" height="100%" showToolbar>
             <OrderThermalReceiptPDF
               orderId={receiptData.order_seq ?? ""}
               orderDate={receiptData.orderDate}
@@ -69,7 +69,7 @@ export function CreateOrderReceiptStep({
               exchangeRate={receiptData.exchangeRate}
               totalBs={receiptData.totalBs}
             />
-          </PDFViewer>
+          </PdfPreview>
         </div>
 
         {/* First on phones, so the actions don't sit below a tall note. */}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { pdf, PDFViewer } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { Printer, Download, Eye, HeartPulse, Sparkles, User, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 import { format, parse, isValid } from "date-fns";
@@ -473,7 +474,7 @@ export function BloodGroupCardDialog({
               </div>
             ) : (
               <div className="w-full h-[340px] rounded-lg overflow-hidden border bg-white">
-                <PDFViewer width="100%" height="100%" className="border-none">
+                <PdfPreview width="100%" height="100%" className="border-none">
                   <BloodGroupCardPDF
                     patientName={patientName.trim()}
                     idNumber={cleanIdNumber}
@@ -483,7 +484,7 @@ export function BloodGroupCardDialog({
                     labData={labData}
                     bioanalystData={bioanalystData}
                   />
-                </PDFViewer>
+                </PdfPreview>
               </div>
             )}
           </div>

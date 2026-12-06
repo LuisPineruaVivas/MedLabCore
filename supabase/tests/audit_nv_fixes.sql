@@ -58,23 +58,29 @@ end $$;
 
 -- Fixtures: two labs, a pseudo super admin (profiles.role only, no user_roles
 -- row), the real super admin and a lab_admin.
+-- Own fixtures (CI starts from an empty database): two labs, staff in each, a super admin.
+create temp table fxu on commit drop as
+select gen_random_uuid() as org_a, gen_random_uuid() as org_b, gen_random_uuid() as admin_a,
+       gen_random_uuid() as sec_a, gen_random_uuid() as admin_b, gen_random_uuid() as super_admin;
+insert into public.organizations (id, name, has_erp_module, subscription_active, is_active, rif, email)
+select org_a, 'Fixture Lab A', true, true, true, 'J-FX-A', 'a@fixture.test' from fxu
+union all select org_b, 'Fixture Lab B', false, true, true, 'J-FX-B', 'b@fixture.test' from fxu;
+insert into auth.users (id, email)
+select u, 'fx-' || u || '@fixture.test' from fxu, unnest(array[admin_a, sec_a, admin_b, super_admin]) u;
+insert into public.profiles (id, org_id, role, full_name, email)
+select admin_a, org_a, 'lab_admin'::user_role, 'Admin A', 'fx-admin-a@fixture.test' from fxu
+union all select sec_a, org_a, 'secretary', 'Secretaria A', 'fx-sec-a@fixture.test' from fxu
+union all select admin_b, org_b, 'lab_admin', 'Admin B', 'fx-admin-b@fixture.test' from fxu
+union all select super_admin, org_a, 'super_admin', 'Super Admin', 'fx-sa@fixture.test' from fxu
+on conflict (id) do update set org_id = excluded.org_id, role = excluded.role, full_name = excluded.full_name;
+insert into public.user_roles (user_id, role) select super_admin, 'super_admin'::user_role from fxu;
+
 create temp table fx (
   org_a uuid, org_b uuid, pseudo uuid, super_admin uuid, lab_admin uuid,
   signup uuid, staff uuid, tpl uuid
 ) on commit drop;
-insert into fx (org_a, org_b, signup, staff, pseudo)
-select
-  (select id from public.organizations order by id limit 1),
-  (select id from public.organizations order by id offset 1 limit 1),
-  gen_random_uuid(), gen_random_uuid(), gen_random_uuid();
-update fx set
-  super_admin = (select user_id from public.user_roles where role = 'super_admin' limit 1),
-  lab_admin = (select p.id from public.profiles p
-               where p.role = 'lab_admin' and p.org_id is not null
-                 and not exists (select 1 from public.user_roles r where r.user_id = p.id and r.role = 'super_admin')
-               limit 1);
-update fx set org_a = (select org_id from public.profiles where id = fx.lab_admin);
-update fx set org_b = (select id from public.organizations where id <> fx.org_a limit 1);
+insert into fx (org_a, org_b, super_admin, lab_admin, signup, staff, pseudo)
+select org_a, org_b, super_admin, admin_a, gen_random_uuid(), gen_random_uuid(), gen_random_uuid() from fxu;
 grant select on fx to authenticated, anon;
 
 do $$ begin

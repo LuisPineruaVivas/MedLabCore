@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react";
 import {
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   FileText,
@@ -19,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { DEMO_DB_KEY, DEMO_TOUR_KEY, exitDemo } from "@/lib/demo/isDemo";
 import { resetDemoStore } from "@/lib/demo/demoFetch";
 import { DemoShareSimulator } from "../DemoShareSimulator";
@@ -29,6 +32,7 @@ import { textHash } from "./narration";
 type Phase = "intro" | "playing" | "done" | "exploring";
 
 const SIGNUP_PATH = "/registro";
+const PLAYER_BUTTON = "h-9 px-2.5 text-white hover:bg-white/10 hover:text-white md:px-3";
 
 function loadPhase(): Phase {
   try {
@@ -86,6 +90,7 @@ export default function DemoPresentation() {
   const [caption, setCaption] = useState("");
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const runnerRef = useRef<ScriptRunner | null>(null);
   const mutedRef = useRef(false);
 
@@ -143,6 +148,12 @@ export default function DemoPresentation() {
     if (paused) runner.resume();
     else runner.pause();
     setPaused(!paused);
+  };
+
+  // Skipping also releases a pause, so the button has to show "Pausa" again.
+  const skipScene = () => {
+    runnerRef.current?.skip();
+    setPaused(false);
   };
 
   const toggleMute = () => {
@@ -217,37 +228,47 @@ export default function DemoPresentation() {
       {phase === "playing" && (
         <>
           <ClickShield />
-          <div className="fixed inset-x-0 bottom-0 z-[10002] p-3 sm:p-4">
-            <div className="mx-auto max-w-3xl space-y-3 rounded-2xl bg-slate-900/95 p-4 text-white shadow-2xl">
-              <div className="flex items-center gap-2 text-xs text-slate-300">
-                <span className="font-semibold uppercase tracking-wide">{DEMO_SCRIPT[scene]?.title}</span>
-                <span className="ml-auto">
-                  {scene + 1}/{DEMO_SCRIPT.length}
-                </span>
-              </div>
-              <div className="h-1 overflow-hidden rounded-full bg-slate-700">
+          {/* Phones: docked at the top over the lab header, so the bottom bar and dialog buttons the script taps stay in view. */}
+          <div className="fixed inset-x-0 top-0 z-[10002] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:bottom-0 md:top-auto md:p-4">
+            <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl bg-slate-900/95 text-white shadow-2xl">
+              <div className="h-1 bg-slate-700">
                 <div className="h-full bg-primary transition-all duration-500" style={{ width: `${((scene + 1) / DEMO_SCRIPT.length) * 100}%` }} />
               </div>
-              <p aria-live="polite" className="min-h-[3rem] text-base leading-snug sm:text-lg">
+              <p aria-live="polite" className={cn("px-3 pt-2 text-sm leading-snug md:px-4 md:pt-3 md:text-lg", collapsed && "sr-only")}>
                 {caption}
               </p>
-              <div className="flex items-center gap-1">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={togglePause}>
-                  {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                  <span className="ml-1.5 hidden sm:inline">{paused ? "Continuar" : "Pausa"}</span>
-                </Button>
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={toggleMute}>
-                  {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  <span className="ml-1.5 hidden sm:inline">{muted ? "Activar voz" : "Silenciar"}</span>
-                </Button>
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => runnerRef.current?.skip()}>
-                  <SkipForward className="h-4 w-4" />
-                  <span className="ml-1.5 hidden sm:inline">Siguiente</span>
-                </Button>
-                <Button size="sm" variant="ghost" className="ml-auto text-white hover:bg-white/10 hover:text-white" onClick={exitPresentation}>
-                  <X className="h-4 w-4" />
-                  <span className="ml-1.5 hidden sm:inline">Salir</span>
-                </Button>
+              <div className="flex items-center gap-0.5 px-1 py-1 md:gap-1 md:px-2 md:py-2">
+                <span className="min-w-0 truncate px-2 text-xs text-slate-300">
+                  <span className="tabular">{scene + 1}/{DEMO_SCRIPT.length}</span> · {DEMO_SCRIPT[scene]?.title}
+                </span>
+                <span className="ml-auto flex shrink-0 items-center">
+                  <Button size="sm" variant="ghost" className={PLAYER_BUTTON} aria-label={paused ? "Continuar" : "Pausa"} onClick={togglePause}>
+                    {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                    <span className="ml-1.5 hidden md:inline">{paused ? "Continuar" : "Pausa"}</span>
+                  </Button>
+                  <Button size="sm" variant="ghost" className={PLAYER_BUTTON} aria-label={muted ? "Activar voz" : "Silenciar"} onClick={toggleMute}>
+                    {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    <span className="ml-1.5 hidden md:inline">{muted ? "Activar voz" : "Silenciar"}</span>
+                  </Button>
+                  <Button size="sm" variant="ghost" className={PLAYER_BUTTON} aria-label="Siguiente" onClick={skipScene}>
+                    <SkipForward className="h-4 w-4" />
+                    <span className="ml-1.5 hidden md:inline">Siguiente</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className={cn(PLAYER_BUTTON, "md:hidden")}
+                    aria-label={collapsed ? "Mostrar subtítulos" : "Ocultar subtítulos"}
+                    aria-expanded={!collapsed}
+                    onClick={() => setCollapsed(!collapsed)}
+                  >
+                    {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+                  </Button>
+                  <Button size="sm" variant="ghost" className={PLAYER_BUTTON} aria-label="Salir de la presentación" onClick={exitPresentation}>
+                    <X className="h-4 w-4" />
+                    <span className="ml-1.5 hidden md:inline">Salir</span>
+                  </Button>
+                </span>
               </div>
             </div>
           </div>

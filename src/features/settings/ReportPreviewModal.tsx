@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { PDFViewer } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DynamicTestReportPDF } from "@/lib/orderReportDispatcher";
 import type { OrderRow } from "@/features/orders/schemas";
@@ -170,7 +170,7 @@ export function ReportPreviewModal({
 
         <div className="flex-1 overflow-hidden">
           {open && (
-            <PDFViewer width="100%" height="100%" style={{ border: "none" }}>
+            <PdfPreview width="100%" height="100%" style={{ border: "none" }}>
               <DynamicTestReportPDF
                 reportTemplate={reportTemplate}
                 orden={DUMMY_ORDER}
@@ -179,7 +179,7 @@ export function ReportPreviewModal({
                 patientData={DUMMY_PATIENT}
                 labData={stableLabData}
               />
-            </PDFViewer>
+            </PdfPreview>
           )}
         </div>
       </DialogContent>

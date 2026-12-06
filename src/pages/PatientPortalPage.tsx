@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PDFViewer, pdf } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { getReportComponent } from "@/lib/orderReportDispatcher";
 import { format, differenceInYears, differenceInMonths } from "date-fns";
 import { Search, FlaskConical, FileText, ShieldCheck, AlertCircle, Loader2, LogOut, Calendar } from "lucide-react";
@@ -404,7 +405,7 @@ export default function PatientPortalPage() {
                   selectedOrder.report_template || brand?.report_template
                 );
                 return (
-                  <PDFViewer width="100%" height="100%" className="border-none">
+                  <PdfPreview width="100%" height="100%" className="border-none">
                     <ReportComponent
                       orden={selectedOrder}
                       orderItems={selectedOrder.items}
@@ -421,7 +422,7 @@ export default function PatientPortalPage() {
                         primary_color: brand?.primary_color ?? undefined,
                       }}
                     />
-                  </PDFViewer>
+                  </PdfPreview>
                 );
               })()
             ) : (

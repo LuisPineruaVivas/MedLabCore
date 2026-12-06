@@ -1,5 +1,5 @@
 import { TestTemplateFormData } from "@/features/tests/schemas";
-import { PDFViewer } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { getTestTemplateReportComponent, type TestTemplateReportProps } from "@/lib/orderReportDispatcher";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { MicrobiologyFieldDef } from "@/features/microbiology/types";
@@ -43,7 +43,7 @@ export function TemplatePreviewDialog({
             </div>
           </div>
           <div className="flex-1 bg-white">
-            <PDFViewer width="100%" height="100%" showToolbar={true}>
+            <PdfPreview width="100%" height="100%" showToolbar={true}>
               <PreviewReport
                 template={{
                   id: templateId || "preview",
@@ -61,7 +61,7 @@ export function TemplatePreviewDialog({
                 }}
                 labData={labData}
               />
-            </PDFViewer>
+            </PdfPreview>
           </div>
         </div>
       </DialogContent>

@@ -112,7 +112,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <StatusBadge status={order.status} />
-                  <span className="text-sm font-semibold tabular-nums tabular-nums w-16 text-right">
+                  <span className="text-sm font-semibold tabular-nums w-16 text-right">
                     ${order.total.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>

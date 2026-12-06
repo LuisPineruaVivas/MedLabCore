@@ -30,26 +30,39 @@ const button =
       (b) => b.getClientRects().length > 0 && b.textContent?.includes(text) && !(b as HTMLButtonElement).disabled
     ) ?? null;
 
+/** Pages PdfPreview has drawn on a phone (no iframe there). */
+const DRAWN_PAGE = "canvas[role=img]";
+
 /**
- * The dialog titled `title` once its PDF has rendered: react-pdf's viewer sets a blob: iframe, and the shared
- * report page does the same inside its own iframe (or turns into the blob on phones).
+ * The dialog titled `title` once its PDF has rendered: react-pdf's viewer sets a blob: iframe on computers and
+ * PdfPreview draws pages on phones; the shared report page does either inside its own iframe.
  */
 const pdfShown =
   (title: string): Target =>
   () => {
     const dialog = dialogTitled(title);
+    if (dialog?.querySelector(DRAWN_PAGE)) return dialog;
     const frame = dialog?.querySelector("iframe");
     if (!frame) return null;
     if (frame.src.startsWith("blob:")) return dialog;
     try {
       const inner = frame.contentDocument?.querySelector("iframe");
-      if (inner?.src.startsWith("blob:") || frame.contentWindow?.location.href.startsWith("blob:")) return dialog;
+      if (inner?.src.startsWith("blob:") || frame.contentDocument?.querySelector(DRAWN_PAGE)) return dialog;
+      if (frame.contentWindow?.location.href.startsWith("blob:")) return dialog;
     } catch {
       // Cross-origin blob document: it is already showing the PDF.
       return dialog;
     }
     return null;
   };
+
+/** How long a PDF stays on screen once drawn, so the viewer can look at it; the narration may run longer. */
+const PDF_VIEW_MS = 5000;
+
+const showPdf = async (h: Helpers, title: string) => {
+  await h.waitFor(pdfShown(title), 15000);
+  await h.pause(PDF_VIEW_MS);
+};
 
 /** Closes whatever dialog is open (Radix closes on Escape), so the next scene starts on a clean page. */
 async function closeDialogs(h: Helpers) {
@@ -134,7 +147,7 @@ export const DEMO_SCRIPT: Scene[] = [
         ...line("orderCreate"),
         run: async (h) => {
           await h.click(button("Crear Orden", '[role="dialog"]'));
-          await h.waitFor(pdfShown("Nota de Entrega"), 15000);
+          await showPdf(h, "Nota de Entrega");
         },
       },
     ],
@@ -181,7 +194,7 @@ export const DEMO_SCRIPT: Scene[] = [
       {
         ...line("reportShow"),
         focus: () => dialogTitled("Informe de Resultados"),
-        run: (h) => h.waitFor(pdfShown("Informe de Resultados"), 15000).then(() => undefined),
+        run: (h) => showPdf(h, "Informe de Resultados"),
       },
     ],
   },
@@ -200,7 +213,7 @@ export const DEMO_SCRIPT: Scene[] = [
         ...line("shareOpen"),
         run: async (h) => {
           await h.click('[data-tour="demo-share-link"]');
-          await h.waitFor(pdfShown(SHARE_VIEWER_TITLE), 15000);
+          await showPdf(h, SHARE_VIEWER_TITLE);
         },
       },
     ],

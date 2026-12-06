@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PDFViewer, pdf } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { Boxes, ChevronRight, Copy, DollarSign, Eye, FlaskConical, ListOrdered, Package, Pencil, Plus, Search, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -271,7 +272,7 @@ export default function TestsPage() {
           <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogContent className="flex h-[90vh] w-[95vw] max-w-5xl flex-col overflow-hidden p-0">
               <DialogHeader className="px-4 pb-2 pt-4 sm:px-6 sm:pt-6"><DialogTitle className="flex items-center gap-2 text-sm sm:text-base"><FlaskConical className="h-4 w-4 text-primary sm:h-5 sm:w-5" />Vista Previa: {previewTpl?.name}</DialogTitle></DialogHeader>
-              {previewTpl && <div className="flex h-full flex-col"><div className="h-full w-full flex-1"><PDFViewer width="100%" height="100%" showToolbar className="border-none"><PreviewReport template={previewTpl} labData={getLabData(organization)} /></PDFViewer></div></div>}
+              {previewTpl && <div className="flex h-full flex-col"><div className="h-full w-full flex-1"><PdfPreview width="100%" height="100%" showToolbar className="border-none"><PreviewReport template={previewTpl} labData={getLabData(organization)} /></PdfPreview></div></div>}
             </DialogContent>
           </Dialog>
         </>

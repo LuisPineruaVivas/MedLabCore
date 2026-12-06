@@ -72,6 +72,41 @@ describe("ScriptRunner", () => {
     expect(captions).toEqual(["hola"]);
   });
 
+  it("does not count paused time against an element's timeout", async () => {
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const failed = vi.fn();
+    const runner = new ScriptRunner([{ title: "Pausa", beats: [{ say: "a", run: (h) => h.waitFor("#tarde", 300).then(() => undefined) }] }], {
+      navigate: vi.fn(),
+      isMuted: () => true,
+      onCaption: vi.fn(),
+      onSceneFailed: failed,
+    });
+    setTimeout(() => runner.pause(), 50);
+    setTimeout(() => runner.resume(), 700);
+    setTimeout(() => document.body.appendChild(Object.assign(document.createElement("div"), { id: "tarde" })), 800);
+
+    expect(await runner.play()).toBe(true);
+    expect(failed).not.toHaveBeenCalled();
+    document.getElementById("tarde")?.remove();
+  });
+
+  it("keeps fields unfocused so a phone keyboard never opens", async () => {
+    const input = document.body.appendChild(document.createElement("input"));
+    let focusedDuringPlay: Element | null = null;
+    const runner = new ScriptRunner(
+      [{ title: "Teclado", beats: [{ say: "a", run: async () => { input.focus(); input.select(); focusedDuringPlay = document.activeElement; } }] }],
+      { navigate: vi.fn(), isMuted: () => true, onCaption: vi.fn(), onSceneFailed: vi.fn() }
+    );
+
+    await runner.play();
+
+    expect(focusedDuringPlay).not.toBe(input);
+    input.focus();
+    expect(document.activeElement).toBe(input); // the guard ends with the presentation
+    expect(Object.prototype.hasOwnProperty.call(HTMLInputElement.prototype, "select")).toBe(true); // native select is back
+    input.remove();
+  });
+
   it("estimates reading time from word count, with a floor", () => {
     expect(readingTimeMs("hola")).toBe(1500);
     expect(readingTimeMs(Array(10).fill("palabra").join(" "))).toBe(3800);

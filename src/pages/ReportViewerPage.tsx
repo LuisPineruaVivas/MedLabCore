@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PDFViewer, pdf } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
+import { isDemo } from "@/lib/demo/isDemo";
 import { getReportComponent } from "@/lib/orderReportDispatcher";
 import { usePatientSession, usePatientOrders } from "@/features/patients/usePatientPortal";
 import { usePublicOrgBrand } from "@/features/patientPortal/useOrgPatientPortal";
@@ -87,7 +89,8 @@ export default function ReportViewerPage() {
   const mobilePdfFor = useRef<string | null>(null);
   useEffect(() => {
     const isMobile = typeof window !== "undefined" && (window.matchMedia("(max-width: 768px)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
-    if (!isMobile || !targetOrder || !patientInfo || !labData) return;
+    // The demo opens this page inside its simulated chat (an iframe), where a PDF address shows "blocked": it draws the pages instead.
+    if (isDemo || !isMobile || !targetOrder || !patientInfo || !labData) return;
     if (mobilePdfFor.current === targetOrder.id) return;
     mobilePdfFor.current = targetOrder.id;
 
@@ -131,7 +134,7 @@ export default function ReportViewerPage() {
 
   return (
     <div className="w-screen h-screen bg-slate-900 overflow-hidden">
-      <PDFViewer width="100%" height="100%" className="border-none">
+      <PdfPreview width="100%" height="100%" className="border-none">
         <ReportComponent
           orden={targetOrder}
           orderItems={targetOrder.items}
@@ -139,7 +142,7 @@ export default function ReportViewerPage() {
           patientData={patientInfo}
           labData={labData}
         />
-      </PDFViewer>
+      </PdfPreview>
     </div>
   );
 }

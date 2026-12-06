@@ -1,4 +1,4 @@
-import { PDFViewer } from "@react-pdf/renderer";
+import { PdfPreview } from "@/components/PdfPreview";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DynamicTestReportPDF } from "@/lib/orderReportDispatcher";
@@ -53,7 +53,7 @@ export function ReportPreviewDialog({
         </DialogHeader>
         <div className="h-full flex-1 overflow-hidden rounded-md border bg-muted">
           {orderItems.length > 0 ? (
-            <PDFViewer width="100%" height="100%" className="border-none">
+            <PdfPreview width="100%" height="100%" className="border-none">
               <DynamicTestReportPDF
                 reportTemplate={reportTemplate}
                 orden={order as never}
@@ -62,7 +62,7 @@ export function ReportPreviewDialog({
                 patientData={{ ...patientData, age: `${patientData.age}` }}
                 labData={labData}
               />
-            </PDFViewer>
+            </PdfPreview>
           ) : (
             <div className="flex h-full items-center justify-center">
               <p className="text-muted-foreground">Cargando datos del reporte...</p>
@@ -112,7 +112,7 @@ export function AttendanceCertificatePreviewDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="h-full flex-1 overflow-hidden rounded-md border bg-muted">
-          <PDFViewer width="100%" height="100%" className="border-none">
+          <PdfPreview width="100%" height="100%" className="border-none">
             {type === "companion" ? 
             <CompanionAttendanceCertificatePDF
               order={order as never}
@@ -126,7 +126,7 @@ export function AttendanceCertificatePreviewDialog({
               subjectName={subjectName}
               subjectDocumentId={subjectDocumentId}
             />}
-          </PDFViewer>
+          </PdfPreview>
         </div>
         <div className="mt-4 flex justify-end">
           <Button onClick={() => onOpenChange(false)}>Cerrar</Button>
@@ -171,9 +171,9 @@ export function ReceiptPreviewDialog({
         </DialogHeader>
         <div className="h-full flex-1 overflow-hidden rounded-md border bg-muted">
           {orderItemsCount > 0 ? (
-            <PDFViewer width="100%" height="100%" className="border-none">
+            <PdfPreview width="100%" height="100%" className="border-none">
               <OrderThermalReceiptPDF {...thermalReceiptData} />
-            </PDFViewer>
+            </PdfPreview>
           ) : (
             <div className="flex h-full items-center justify-center">
               <p className="text-muted-foreground">Cargando datos...</p>
