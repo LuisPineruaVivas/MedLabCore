@@ -44,7 +44,7 @@ jobs:
           node-version: 24
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.102.0 # same as local; v3 refuses the [inbucket] section in config.toml
       # Applies supabase/migrations to an empty database. supabase/seed.sql (real data)
       # is git-ignored, so CI never sees production data.
       - run: supabase start
