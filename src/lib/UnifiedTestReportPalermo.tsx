@@ -399,7 +399,10 @@ export const UnifiedTestReportPalermo = ({ orden, orderItems, departmentOrder = 
   for (const item of sortedItems) {
     // B-05: a malformed value gives {} instead of failing the whole report.
     const resultsData = parseJsonObject(item.results_data) as ReportResultsData;
-    const templateSchema = parseJsonObject(item.test_templates?.schema) as { hide_table_header?: boolean };
+    const templateSchema = {
+      ...parseJsonObject(item.test_templates?.schema),
+      ...parseJsonObject(item.template_schema),
+    } as { hide_table_header?: boolean };
 
     const category = item.category || resultsData?.category || item.test_templates?.category || "Pruebas Especiales";
     const isMicrobiology =
@@ -419,7 +422,7 @@ export const UnifiedTestReportPalermo = ({ orden, orderItems, departmentOrder = 
               culture_result: resultsData?.culture_result || "",
               antibiogram: Array.isArray(resultsData?.antibiogram) ? resultsData.antibiogram : [],
             }),
-        template_schema: item.template_schema,
+        template_schema: templateSchema,
       };
 
       grouped[category].push({

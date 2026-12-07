@@ -577,8 +577,17 @@ function handleRpc(name: string, args: Row) {
             order_seq: o.order_seq,
             org_name: org?.name ?? "Laboratorio",
             org_logo_url: org?.logo_url ?? null,
+            org_address: org?.address ?? null,
+            org_phone: org?.phone ?? null,
+            org_email: org?.email ?? null,
+            org_primary_color: org?.primary_color ?? null,
+            org_secondary_color: org?.secondary_color ?? null,
+            org_watermark_url: org?.watermark_url ?? null,
+            org_report_footer_text: org?.report_footer_text ?? null,
             firma_url: o.firma_url ?? null,
+            firma_name: o.firma_name ?? null,
             sello_url: o.sello_url ?? null,
+            signature_footer_text: o.signature_footer_text ?? null,
             report_template: org?.report_template ?? "default",
             department_order: [],
             items: tableRows("order_items")
@@ -589,6 +598,14 @@ function handleRpc(name: string, args: Row) {
                   ...item,
                   category: template?.category ?? "General",
                   resolved_sort_order: template?.sort_order ?? 9999,
+                  template_schema: template?.schema ?? null,
+                  test_templates: template
+                    ? {
+                        schema: template.schema ?? null,
+                        category: template.category ?? null,
+                        result_type: (template as Record<string, unknown>).result_type ?? "STANDARD",
+                      }
+                    : null,
                 };
               })
               .sort((a, b) => String(a.category).localeCompare(String(b.category)) || Number(a.resolved_sort_order) - Number(b.resolved_sort_order)),

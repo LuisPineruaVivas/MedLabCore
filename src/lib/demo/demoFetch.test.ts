@@ -119,8 +119,14 @@ describe("demoFetch", () => {
     expect(auth.data[0]).toMatchObject({ patient_id: patient.id, first_name: "María" });
 
     const { data: orders } = await client.rpc("portal_get_patient_orders", { p_patient_id: patient.id, p_pin: order!.access_pin });
-    expect(orders[0]).toMatchObject({ access_pin: order!.access_pin, org_name: "Laboratorio Demo" });
+    expect(orders[0]).toMatchObject({
+      access_pin: order!.access_pin,
+      org_name: "Laboratorio Demo",
+      org_report_footer_text: "Este es un informe de demostración.",
+    });
     expect(orders[0].items.map((i: { test_name: string }) => i.test_name)).toEqual(expect.arrayContaining(["Perfil lipídico", "TSH"]));
+    expect(orders[0].items[0]).toHaveProperty("template_schema");
+    expect(orders[0].items[0].test_templates).toHaveProperty("schema");
   });
 
   it("refuses requests to any other host", async () => {

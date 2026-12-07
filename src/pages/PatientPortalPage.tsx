@@ -12,7 +12,7 @@ import { getReportComponent } from "@/lib/orderReportDispatcher";
 import { format, differenceInYears, differenceInMonths } from "date-fns";
 import { Search, FlaskConical, FileText, ShieldCheck, AlertCircle, Loader2, LogOut, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePatientSession, usePatientOrders, type OrderWithItems } from "@/features/patients/usePatientPortal";
+import { buildPortalLabData, usePatientSession, usePatientOrders, type OrderWithItems } from "@/features/patients/usePatientPortal";
 import { usePublicOrgBrand } from "@/features/patientPortal/useOrgPatientPortal";
 import { forgetPortalCredentials, hasCredentialsInUrl, resolvePortalCredentials, withoutCredentials } from "@/features/patientPortal/portalLink";
 
@@ -146,15 +146,7 @@ export default function PatientPortalPage() {
             orderItems={order.items}
             departmentOrder={order.departmentOrder}
             patientData={patientInfo || { name: "", id: "", age: "", gender: "" }}
-            labData={{
-              name: order.org_name || "Laboratorio",
-              address: brand?.address || "",
-              phone: brand?.phone || "",
-              email: brand?.email || "",
-              logo: order.org_logo_url || null,
-              primary_color: brand?.primary_color || "#0ea5e9"
-              
-            }}
+            labData={buildPortalLabData(order, brand)}
           />
         ).toBlob();
 
@@ -413,14 +405,7 @@ export default function PatientPortalPage() {
                       patientData={{
                         ...patientInfo,
                       }}
-                      labData={{
-                        name: selectedOrder.org_name,
-                        address: brand?.address || "",
-                        phone: brand?.phone || "",
-                        email: brand?.email || "",
-                        logo: selectedOrder.org_logo_url || null,
-                        primary_color: brand?.primary_color ?? undefined,
-                      }}
+                      labData={buildPortalLabData(selectedOrder, brand)}
                     />
                   </PdfPreview>
                 );

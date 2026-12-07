@@ -2281,8 +2281,10 @@ export type Database = {
           name: string
           phone: string
           primary_color: string
+          report_footer_text: string
           report_template: string
           secondary_color: string
+          watermark_url: string
         }[]
       }
       get_public_org_brand_by_slug: {
@@ -2294,8 +2296,10 @@ export type Database = {
           name: string
           phone: string
           primary_color: string
+          report_footer_text: string
           report_template: string
           secondary_color: string
+          watermark_url: string
         }[]
       }
       get_receivables_overview: { Args: { p_org_id: string }; Returns: Json }
@@ -2361,14 +2365,23 @@ export type Database = {
           access_pin: string
           created_at: string
           department_order: Json
+          firma_name: string
           firma_url: string
           items: Json
           order_id: string
           order_seq: number
+          org_address: string
+          org_email: string
           org_logo_url: string
           org_name: string
+          org_phone: string
+          org_primary_color: string
+          org_report_footer_text: string
+          org_secondary_color: string
+          org_watermark_url: string
           report_template: string
           sello_url: string
+          signature_footer_text: string
           status: string
           total_amount: number
         }[]
