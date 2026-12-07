@@ -12,6 +12,8 @@ export interface PublicOrgBrand {
   phone: string | null;
   address: string | null;
   report_template: string | null;
+  watermark_url?: string | null;
+  report_footer_text?: string | null;
 }
 
 type BrandRpc = { maybeSingle: () => Promise<{ data: PublicOrgBrand | null; error: Error | null }> };

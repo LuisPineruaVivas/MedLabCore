@@ -4,7 +4,7 @@ import { pdf } from "@react-pdf/renderer";
 import { PdfPreview } from "@/components/PdfPreview";
 import { isDemo } from "@/lib/demo/isDemo";
 import { getReportComponent } from "@/lib/orderReportDispatcher";
-import { usePatientSession, usePatientOrders } from "@/features/patients/usePatientPortal";
+import { buildPortalLabData, usePatientSession, usePatientOrders } from "@/features/patients/usePatientPortal";
 import { usePublicOrgBrand } from "@/features/patientPortal/useOrgPatientPortal";
 import { hasCredentialsInUrl, resolvePortalCredentials, withoutCredentials } from "@/features/patientPortal/portalLink";
 import { Loader2, AlertCircle } from "lucide-react";
@@ -76,14 +76,7 @@ export default function ReportViewerPage() {
   const reportTemplate = targetOrder?.report_template || brand?.report_template;
   const ReportComponent = getReportComponent(reportTemplate);
 
-  const labData = useMemo(() => (targetOrder ? {
-    name: targetOrder.org_name || "Laboratorio",
-    address: brand?.address || "",
-    phone: brand?.phone || "",
-    email: brand?.email || "",
-    logo: targetOrder.org_logo_url || null,
-    primary_color: brand?.primary_color || "#0ea5e9",
-  } : null), [targetOrder, brand]);
+  const labData = useMemo(() => (targetOrder ? buildPortalLabData(targetOrder, brand) : null), [targetOrder, brand]);
 
   // Auto-abrir en navegador si es un dispositivo móvil (una sola vez por orden)
   const mobilePdfFor = useRef<string | null>(null);
